@@ -7,7 +7,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 object ProjectConfig {
     const val COMPILE_SDK = 37
     const val MIN_SDK = 30
-    const val NDK_VERSION = "29.0.14206865"
+    const val NDK_VERSION = "30.0.16248370"
     const val CMAKE_VERSION = "4.1.2"
     val JVM_TARGET = JvmTarget.JVM_25
     val ANDROID_JVM_TARGET = JvmTarget.JVM_11
