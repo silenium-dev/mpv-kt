@@ -2,6 +2,7 @@ package dev.silenium.libs.mpv.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,21 +66,21 @@ fun VideoSurface(
     }
 
     var render: Mpv.Render? by remember { mutableStateOf(null) }
-    DisposableEffect(mpv) {
-        onDispose {
+    fun dispose() {
+        render?.let {
             onDispose(mpv)
-            render?.close()
-            render = null
+            it.close()
         }
+        render = null
+    }
+    DisposableEffect(mpv) {
+        onDispose(::dispose)
     }
     val state = rememberGLCanvasState()
     GLCanvas(
         state = state,
         modifier = modifier,
-        onDispose = {
-            render?.close()
-            render = null
-        },
+        onDispose = ::dispose,
     ) {
         if (render == null) {
             val createParams = additionalCreateParams.filterNot {

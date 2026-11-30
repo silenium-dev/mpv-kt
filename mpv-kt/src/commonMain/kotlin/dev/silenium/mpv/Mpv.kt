@@ -16,6 +16,8 @@ import dev.silenium.mpv.native_bindings.mpvFailure
 import dev.silenium.mpv.native_bindings.node.Node
 import dev.silenium.mpv.native_bindings.render.RenderParam
 import kotlinx.atomicfu.atomic
+import kotlinx.atomicfu.locks.ReentrantLock
+import kotlinx.atomicfu.locks.withLock
 import kotlinx.atomicfu.updateAndGet
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +42,8 @@ class Mpv : EventCallback, AutoCloseable {
     internal val core: Core = Core(this)
     private val requestIdCounter = atomic(0UL)
     private val _events = MutableSharedFlow<Event>(extraBufferCapacity = 4)
+    private var render: Render? = null
+    private val renderMutex = ReentrantLock()
     val events = _events.asSharedFlow()
 
     private val logReceiver = CoroutineScope(Dispatchers.Default).launch {
@@ -125,7 +129,7 @@ class Mpv : EventCallback, AutoCloseable {
     @JvmName("asyncRequestUnit")
     private suspend fun asyncRequest(
         eventId: Id,
-        request: LibMpvBindings.(requestId: ULong) -> Error
+        request: LibMpvBindings.(requestId: ULong) -> Error,
     ): Result<Unit> = asyncRequest<Any?>(eventId, request).map {}
 
     private fun nextRequestId(): ULong = requestIdCounter.updateAndGet { it + 1u }
@@ -137,11 +141,29 @@ class Mpv : EventCallback, AutoCloseable {
         core.close()
     }
 
-    fun createRender(vararg params: RenderParam.Create<*>, updateCallback: () -> Unit = {}) =
-        RenderCore(core.handle, params.toList(), updateCallback).map(::Render)
+    fun createRender(
+        vararg params: RenderParam.Create<*>,
+        updateCallback: () -> Unit = {},
+    ): Result<Render> = renderMutex.withLock {
+        if (render != null) {
+            Result.failure(IllegalStateException("only one render context per mpv core permitted"))
+        } else {
+            RenderCore(core.handle, params.toList(), updateCallback).map {
+                Render(
+                    renderCore = it,
+                    afterClose = { renderMutex.withLock { render = null } },
+                )
+            }.onSuccess {
+                render = it
+            }
+        }
+    }
 
-    class Render(private val renderCore: RenderCore) : AutoCloseable {
-        override fun close() = renderCore.close()
+    class Render(private val renderCore: RenderCore, private val afterClose: () -> Unit) : AutoCloseable {
+        override fun close() {
+            renderCore.close()
+            afterClose()
+        }
 
         enum class UpdateFlags(val value: ULong) {
             UpdateFrame(1UL shl 0),

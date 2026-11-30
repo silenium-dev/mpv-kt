@@ -19,6 +19,7 @@ kotlin {
                 api(project(":mpv-kt"))
                 implementation(libs.bundles.compose)
                 implementation(libs.compose.gl)
+                implementation(libs.slf4j.api)
             }
         }
     }

@@ -51,7 +51,7 @@ fun App(testVideo: File) =
             ),
             onInit = {
                 coroutineScope.launch {
-                    mpv.commandAsync("loadfile", testVideo.absolutePath).getOrThrow()
+                    mpv.commandAsync("loadfile", "https://samplelib.com/mp4/sample-10s.mp4").getOrThrow()
                     mpv.setPropertyAsync("loop-file", Node.String("inf")).getOrThrow()
                 }
             },
