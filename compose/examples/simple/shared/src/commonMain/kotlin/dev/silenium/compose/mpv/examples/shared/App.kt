@@ -8,18 +8,14 @@ import androidx.compose.material.Button
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.silenium.libs.mpv.compose.VideoSurface
-import dev.silenium.mpv.Mpv
+import dev.silenium.libs.mpv.compose.rememberVideoPlayer
 import dev.silenium.mpv.native_bindings.node.Node
 import dev.silenium.mpv.native_bindings.render.RenderParam
 import kotlinx.coroutines.flow.map
@@ -31,13 +27,12 @@ import kotlin.time.Duration.Companion.seconds
 @Composable
 fun App(testVideo: File) =
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val mpv = remember {
-            Mpv().apply {
+        val mpv = rememberVideoPlayer(
+            setupMpv = {
                 setProperty("hwdec", Node.String("auto")).getOrThrow()
                 setProperty("vo", Node.String("libmpv")).getOrThrow()
-                initialize().getOrThrow()
-            }
-        }
+            },
+        )
         val timestamp by remember {
             mpv.observeProperty("time-pos/full").getOrThrow()
                 .map { (it as Node.Double).double.seconds }
@@ -47,11 +42,11 @@ fun App(testVideo: File) =
             mpv,
             Modifier.fillMaxSize(),
             additionalRenderParams = listOf(
-                RenderParam.BlockForTargetTime(false)
+                RenderParam.BlockForTargetTime(false),
             ),
             onInit = {
                 coroutineScope.launch {
-                    mpv.commandAsync("loadfile", "https://samplelib.com/mp4/sample-10s.mp4").getOrThrow()
+                    mpv.commandAsync("loadfile", testVideo.absolutePath).getOrThrow()
                     mpv.setPropertyAsync("loop-file", Node.String("inf")).getOrThrow()
                 }
             },
@@ -71,11 +66,13 @@ fun App(testVideo: File) =
                     fontSize = 24.sp,
                     modifier = Modifier.padding(8.dp),
                 )
-                Button(onClick = {
-                    coroutineScope.launch {
-                        mpv.commandAsync("cycle", "pause").getOrThrow()
-                    }
-                }) {
+                Button(
+                    onClick = {
+                        coroutineScope.launch {
+                            mpv.commandAsync("cycle", "pause").getOrThrow()
+                        }
+                    },
+                ) {
                     Text("Toggle Play/Pause")
                 }
             }

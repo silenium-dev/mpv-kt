@@ -1,5 +1,6 @@
 package dev.silenium.mpv
 
+import dev.silenium.mpv.MpvApi.RenderApi.UpdateFlags
 import dev.silenium.mpv.core.Core
 import dev.silenium.mpv.core.EventCallback
 import dev.silenium.mpv.core.RenderCore
@@ -19,32 +20,18 @@ import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.locks.ReentrantLock
 import kotlinx.atomicfu.locks.withLock
 import kotlinx.atomicfu.updateAndGet
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import org.slf4j.LoggerFactory
-import java.util.EnumSet
+import java.util.*
 
-class Mpv : EventCallback, AutoCloseable {
+class Mpv : MpvApi.Initialized, EventCallback {
     internal val core: Core = Core(this)
     private val requestIdCounter = atomic(0UL)
     private val _events = MutableSharedFlow<Event>(extraBufferCapacity = 4)
     private var render: Render? = null
     private val renderMutex = ReentrantLock()
-    val events = _events.asSharedFlow()
+    override val events = _events.asSharedFlow()
 
     private val logReceiver = CoroutineScope(Dispatchers.Default).launch {
         val ret = Core.mpv.mpv_request_log_messages(core.handle, Level.DEBUG)
@@ -59,26 +46,26 @@ class Mpv : EventCallback, AutoCloseable {
             }
     }
 
-    fun initialize() =
-        Result.mpv(Core.mpv.mpv_initialize(core.handle))
+    override fun initialize() =
+        Result.mpv(Core.mpv.mpv_initialize(core.handle)).map { this }
 
-    fun setProperty(name: String, value: Node) =
+    override fun setProperty(name: String, value: Node) =
         Result.mpv(Core.mpv.mpv_set_property(core.handle, name, value))
 
-    fun getProperty(name: String) =
+    override fun getProperty(name: String) =
         Core.mpv.mpv_get_property(core.handle, name)
 
-    suspend fun setPropertyAsync(name: String, value: Node): Result<Unit> =
+    override suspend fun setPropertyAsync(name: String, value: Node): Result<Unit> =
         asyncRequest(Id.SET_PROPERTY_REPLY) {
             mpv_set_property_async(core.handle, it, name, value)
         }
 
-    suspend fun getPropertyAsync(name: String): Result<Node> =
+    override suspend fun getPropertyAsync(name: String): Result<Node> =
         asyncRequest<EventProperty>(Id.GET_PROPERTY_REPLY) {
             mpv_get_property_async(core.handle, it, name)
         }.map(EventProperty::data)
 
-    fun observeProperty(name: String): Result<Flow<Node>> {
+    override fun observeProperty(name: String): Result<Flow<Node>> {
         val requestId = nextRequestId()
         val result = Core.mpv.mpv_observe_property(core.handle, requestId, name)
         return Result.mpv(result) {
@@ -95,8 +82,8 @@ class Mpv : EventCallback, AutoCloseable {
         }
     }
 
-    suspend fun commandAsync(vararg args: String) = commandAsync(args.toList())
-    suspend fun commandAsync(args: List<String>) = asyncRequest<CommandReply>(Id.COMMAND_REPLY) {
+    override suspend fun commandAsync(vararg args: String) = commandAsync(args.toList())
+    override suspend fun commandAsync(args: List<String>) = asyncRequest<CommandReply>(Id.COMMAND_REPLY) {
         mpv_command_async(core.handle, it, args)
     }.map(CommandReply::node)
 
@@ -137,13 +124,18 @@ class Mpv : EventCallback, AutoCloseable {
     override suspend fun onEvent(event: Event) = _events.emit(event)
 
     override fun close() {
+        renderMutex.withLock {
+            check(render == null) {
+                "cannot close core when a renderer is still active"
+            }
+        }
         logReceiver.cancel()
         core.close()
     }
 
-    fun createRender(
+    override fun createRender(
         vararg params: RenderParam.Create<*>,
-        updateCallback: () -> Unit = {},
+        updateCallback: () -> Unit,
     ): Result<Render> = renderMutex.withLock {
         if (render != null) {
             Result.failure(IllegalStateException("only one render context per mpv core permitted"))
@@ -159,17 +151,16 @@ class Mpv : EventCallback, AutoCloseable {
         }
     }
 
-    class Render(private val renderCore: RenderCore, private val afterClose: () -> Unit) : AutoCloseable {
+    class Render(private val renderCore: RenderCore, private val afterClose: () -> Unit) : MpvApi.RenderApi {
         override fun close() {
-            renderCore.close()
-            afterClose()
+            try {
+                renderCore.close()
+            } finally {
+                afterClose()
+            }
         }
 
-        enum class UpdateFlags(val value: ULong) {
-            UpdateFrame(1UL shl 0),
-        }
-
-        fun update(): EnumSet<UpdateFlags> {
+        override fun update(): EnumSet<UpdateFlags> {
             val raw = Core.mpv.mpv_render_context_update(renderCore.context)
             val result = EnumSet.noneOf(UpdateFlags::class.java)
             for (flag in UpdateFlags.entries) {
@@ -178,10 +169,10 @@ class Mpv : EventCallback, AutoCloseable {
             return result
         }
 
-        fun render(vararg params: RenderParam.Render<*>) =
+        override fun render(vararg params: RenderParam.Render<*>) =
             Core.mpv.mpv_render_context_render(renderCore.context, params.toList())
 
-        fun reportSwap() = Core.mpv.mpv_render_context_report_swap(renderCore.context)
+        override fun reportSwap() = Core.mpv.mpv_render_context_report_swap(renderCore.context)
     }
 
     companion object {

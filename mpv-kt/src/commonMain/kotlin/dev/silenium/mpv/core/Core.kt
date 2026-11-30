@@ -4,22 +4,14 @@ import dev.silenium.mpv.native_bindings.LibMpvBindings
 import dev.silenium.mpv.native_bindings.LibcBindings
 import dev.silenium.mpv.native_bindings.event.Event
 import dev.silenium.mpv.native_bindings.event.Event.Id
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExecutorCoroutineDispatcher
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.onFailure
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.Blocking
 import org.slf4j.LoggerFactory
 import dev.silenium.mpv.native_bindings.Handle as NativeHandle
 
-class Core(private val callback: EventCallback) : AutoCloseable {
+class Core internal constructor(private val callback: EventCallback) : AutoCloseable {
     internal val handle: NativeHandle = mpv.mpv_create()
     private val wakeupCh = Channel<Unit>(Channel.CONFLATED)
     private val wakeupCallback = WakeupCallback(wakeupCh)
@@ -63,7 +55,7 @@ class Core(private val callback: EventCallback) : AutoCloseable {
         mpv.mpv_terminate_destroy(handle)
     }
 
-    companion object: DispatcherCompanion("Mpv-Core") {
+    companion object : DispatcherCompanion("Mpv-Core") {
         private val log = LoggerFactory.getLogger(Core::class.java)
 
         internal val mpv = LibMpvBindings()
@@ -88,6 +80,6 @@ private class WakeupCallback(private val chan: Channel<Unit>) : LibMpvBindings.W
     }
 }
 
-interface EventCallback {
+internal interface EventCallback {
     suspend fun onEvent(event: Event)
 }

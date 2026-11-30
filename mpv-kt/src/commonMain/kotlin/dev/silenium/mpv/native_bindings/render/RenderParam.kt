@@ -177,6 +177,11 @@ sealed class RenderParam<T> : InstantiatedStruct {
         }
     }
 
+    /**
+     * Whether mpv should block in the render call until the frame's exact presentation time.
+     * Will slow down the entire UI to video framerate,
+     * so it's recommended to only enable if the video is the primary content of the window
+     */
     data class BlockForTargetTime(override val value: Boolean) : Render<Boolean>() {
         override val type: RenderParamType = RenderParamType.BLOCK_FOR_TARGET_TIME
         override fun dataInto(arena: Arena): MemorySegment {

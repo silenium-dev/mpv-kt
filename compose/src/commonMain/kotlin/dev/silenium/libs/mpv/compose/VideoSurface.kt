@@ -13,6 +13,7 @@ import dev.silenium.compose.gl.canvas.rememberGLCanvasState
 import dev.silenium.libs.foreign.MemorySegment
 import dev.silenium.libs.gl.GLProcAddressProvider
 import dev.silenium.mpv.Mpv
+import dev.silenium.mpv.MpvApi
 import dev.silenium.mpv.native_bindings.render.GLGetProcAddress
 import dev.silenium.mpv.native_bindings.render.RenderParam
 
@@ -32,18 +33,18 @@ class ComposeGLProcProvider(val wrapped: GLProcAddressProvider) : GLGetProcAddre
 @Composable
 fun VideoSurface(
     /**
-     * [Mpv] player instance
+     * [player] player instance
      */
-    mpv: Mpv,
+    player: VideoPlayer,
     modifier: Modifier = Modifier,
     /**
      * Is called after the [Mpv.Render] was created
      */
-    onInit: (Mpv) -> Unit = {},
+    onInit: (MpvApi.Initialized) -> Unit = {},
     /**
      * Is called before the [Mpv.Render] is destroyed
      */
-    onDispose: (Mpv) -> Unit = {},
+    onDispose: (MpvApi.Initialized) -> Unit = {},
     /**
      * Allows specification of additional renderer creation parameters passed to [Mpv.createRender]
      * Preset parameters which cannot be overridden:
@@ -65,15 +66,15 @@ fun VideoSurface(
         }
     }
 
-    var render: Mpv.Render? by remember { mutableStateOf(null) }
+    var render: MpvApi.RenderApi? by remember { mutableStateOf(null) }
     fun dispose() {
         render?.let {
-            onDispose(mpv)
+            onDispose(player)
             it.close()
         }
         render = null
     }
-    DisposableEffect(mpv) {
+    DisposableEffect(player) {
         onDispose(::dispose)
     }
     val state = rememberGLCanvasState()
@@ -92,11 +93,11 @@ fun VideoSurface(
                 RenderParam.OpenGLInitParams(ComposeGLProcProvider(this)),
                 RenderParam.AdvancedControl(true),
             )
-            render = mpv.createRender(
+            render = player.createRender(
                 params = createParams.toTypedArray(),
                 updateCallback = state::requestUpdate,
             ).getOrThrow()
-            onInit(mpv)
+            onInit(player)
         }
         render?.update()
         val renderParams = filterRenderParams + listOf(
