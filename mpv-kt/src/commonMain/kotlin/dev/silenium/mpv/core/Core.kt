@@ -6,6 +6,7 @@ import dev.silenium.mpv.native_bindings.event.Event
 import dev.silenium.mpv.native_bindings.event.Event.Id
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.onClosed
 import kotlinx.coroutines.channels.onFailure
 import org.jetbrains.annotations.Blocking
 import org.slf4j.LoggerFactory
@@ -69,11 +70,7 @@ class Core internal constructor(private val callback: EventCallback) : AutoClose
 
 
 private class WakeupCallback(private val chan: Channel<Unit>) : LibMpvBindings.WakeupCallback {
-    override fun invoke() {
-        chan.trySend(Unit).onFailure {
-            log.error("Could not trigger wake up!")
-        }
-    }
+    override fun invoke() = chan.trySendOrLog(Unit, log)
 
     companion object {
         private val log = LoggerFactory.getLogger(WakeupCallback::class.java)

@@ -61,11 +61,7 @@ class RenderCore private constructor(
 }
 
 private class UpdateCallback(private val chan: Channel<Unit>) : LibMpvBindings.RenderUpdateCallback {
-    override fun invoke() {
-        chan.trySend(Unit).onFailure {
-            log.error("Could not trigger wake up!")
-        }
-    }
+    override fun invoke() = chan.trySendOrLog(Unit, log)
 
     companion object {
         private val log = LoggerFactory.getLogger(UpdateCallback::class.java)
