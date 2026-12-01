@@ -24,7 +24,7 @@
                 libpulseaudio
                 alsa-lib
                 dbus.lib
-#                pipewire
+                libdrm.out
               ];
 
               postBuild = let
