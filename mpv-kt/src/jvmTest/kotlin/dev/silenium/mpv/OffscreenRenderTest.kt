@@ -69,7 +69,9 @@ class OffscreenRenderTest : FunSpec({
         }
         val major = MemoryUtil.memAllocInt(1)
         val minor = MemoryUtil.memAllocInt(1)
-        check(eglInitialize(eglDisplay, major, minor))
+        check(eglInitialize(eglDisplay, major, minor)) {
+            "error code: ${eglGetError().toHexString()}"
+        }
         log.info("EGL initialized: ${major.get()}, ${minor.get()}")
 
         check(eglBindAPI(EGL_OPENGL_API))
