@@ -1,7 +1,7 @@
 [versions]
 mpv-android = "2026-09-17"
 nix-natives = "0.7.0"
-conventions = "0.2.1-2-g96437d9a"
+conventions = "0.2.2"
 
 slf4j = "2.0.20"
 logback = "1.6.8"
