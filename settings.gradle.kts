@@ -18,7 +18,7 @@ pluginManagement {
 
 plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-    id("dev.silenium.libs.jni.nix-natives") version "0.6.5-22-g876e7ef2" apply false
+    id("dev.silenium.libs.jni.nix-natives") version "0.7.0" apply false
 }
 
 include(

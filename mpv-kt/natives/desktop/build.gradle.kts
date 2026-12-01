@@ -44,7 +44,7 @@ subprojects {
     }
 
     configure<NixNativesExtension> {
-        flakeDir = parent!!.projectDir
+        flakeDir = parent!!.layout.projectDirectory
         libName = "${rootProject.name}-${arch.native}"
         sourceFiles = parent!!.layout.projectDirectory.files("src", "meson.build", "meson.options", "subprojects.tpl")
         processResources = false
