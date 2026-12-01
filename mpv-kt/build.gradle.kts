@@ -59,6 +59,10 @@ conventions {
         enabled = true
     }
 
+    nix {
+        useJavaForTests = true
+    }
+
     android {
         compileSdk {
             version = release(ProjectConfig.COMPILE_SDK)

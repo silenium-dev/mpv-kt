@@ -26,6 +26,7 @@ import org.lwjgl.egl.EGL15.eglBindAPI
 import org.lwjgl.egl.EGL15.eglCreateContext
 import org.lwjgl.egl.EGL15.eglDestroyContext
 import org.lwjgl.egl.EGL15.eglGetDisplay
+import org.lwjgl.egl.EGL15.eglGetError
 import org.lwjgl.egl.EGL15.eglInitialize
 import org.lwjgl.egl.EGL15.eglMakeCurrent
 import org.lwjgl.egl.EGL15.eglTerminate
@@ -63,7 +64,9 @@ class OffscreenRenderTest : FunSpec({
         Configuration.DISABLE_CHECKS.set(true) // Required for EGL surfaceless & configless
 
         val eglDisplay = eglGetDisplay(EGL_DEFAULT_DISPLAY)
-        check(eglDisplay != EGL_NO_DISPLAY)
+        check(eglDisplay != EGL_NO_DISPLAY) {
+            "error code: ${eglGetError().toHexString()}"
+        }
         val major = MemoryUtil.memAllocInt(1)
         val minor = MemoryUtil.memAllocInt(1)
         check(eglInitialize(eglDisplay, major, minor))
