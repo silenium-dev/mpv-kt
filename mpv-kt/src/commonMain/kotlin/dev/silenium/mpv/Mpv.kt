@@ -151,7 +151,7 @@ class Mpv : MpvApi.Initialized, EventCallback {
         }
     }
 
-    class Render(private val renderCore: RenderCore, private val afterClose: () -> Unit) : MpvApi.RenderApi {
+    class Render internal constructor(private val renderCore: RenderCore, private val afterClose: () -> Unit) : MpvApi.RenderApi {
         override fun close() {
             try {
                 renderCore.close()

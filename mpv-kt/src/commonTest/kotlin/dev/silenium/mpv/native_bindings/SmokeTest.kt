@@ -7,7 +7,11 @@ import dev.silenium.mpv.native_bindings.node.Node
 import dev.silenium.mpv.native_bindings.render.RenderParam
 import dev.silenium.mpv.native_bindings.render.RenderParam.ApiType.Api
 import dev.silenium.mpv.native_bindings.render.RenderParam.SWFormat.Format
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.throwables.shouldThrowWithMessage
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.result.shouldBeFailure
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -119,6 +123,14 @@ abstract class SmokeTest(videoFile: Path) : FunSpec({
         log.info("Metadata: {}", metadata)
         mpv.setPropertyAsync("vo", Node.String("null")).getOrThrow()
         delay(5.seconds)
+        val render = mpv.createRender(RenderParam.ApiType(Api.SW)).getOrThrow()
+        mpv.createRender().shouldBeFailure<IllegalStateException> {
+            it.message shouldBe "only one render context per mpv core permitted"
+        }
+        shouldThrowWithMessage<IllegalStateException>("cannot close core when a renderer is still active") {
+            mpv.close()
+        }
+        render.close()
         eventJob.cancel()
         mpv.close()
     }
