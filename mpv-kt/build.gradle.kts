@@ -35,13 +35,15 @@ kotlin {
                 implementation(project(":mpv-kt:natives:desktop"))
             }
         }
-        jvmTest {
-            dependencies {
-                implementation(project.dependencies.platform(libs.lwjgl.bom))
-                implementation(libs.bundles.lwjgl)
-                implementation(libs.lwjgl.egl)
-                libs.bundles.lwjgl.get().forEach {
-                    runtimeOnly(project.dependencies.variantOf(provider { it }) { classifier("natives-linux") })
+        listOf(jvmTest, androidHostTest).forEach {
+            it.configure {
+                dependencies {
+                    implementation(project.dependencies.platform(libs.lwjgl.bom))
+                    implementation(libs.bundles.lwjgl)
+                    implementation(libs.lwjgl.egl)
+                    libs.bundles.lwjgl.get().forEach {
+                        runtimeOnly(project.dependencies.variantOf(provider { it }) { classifier("natives-linux") })
+                    }
                 }
             }
         }
