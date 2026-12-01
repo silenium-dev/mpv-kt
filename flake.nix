@@ -31,7 +31,7 @@
               libPath = builtins.concatStringsSep ":" (map (it: "${it}/lib") buildInputs);
               in ''
                 for bin in $out/bin/*; do
-                  wrapProgram "$bin" --set LD_LIBRARY_PATH "${libPath}"
+                  wrapProgram "$bin" --set LD_LIBRARY_PATH "${libPath}" --set EGL_PLATFORM "surfaceless"
                 done
               '';
             };

@@ -14,6 +14,7 @@ import kotlinx.coroutines.channels.onFailure
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.lwjgl.egl.EGL15
 import org.lwjgl.egl.EGL15.EGL_CONTEXT_MAJOR_VERSION
 import org.lwjgl.egl.EGL15.EGL_CONTEXT_MINOR_VERSION
 import org.lwjgl.egl.EGL15.EGL_DEFAULT_DISPLAY
@@ -118,6 +119,7 @@ class OffscreenRenderTest : FunSpec({
         check(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE)
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f)
         while (isActive) {
+            glBindFramebuffer(GL_FRAMEBUFFER, fbo)
             glClear(GL_COLOR_BUFFER_BIT)
             glViewport(0, 0, 1280, 720)
             testMpvInstance.render(fbo, 1280, 720, GL_RGBA8)
