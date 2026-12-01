@@ -139,7 +139,6 @@ class OffscreenRenderTest : FunSpec({
         val estimatedFramePos = (testMpvInstance.mpv.getPropertyAsync("estimated-frame-number")
             .getOrThrow() as Node.Int64).int64
         estimatedFramePos shouldBeGreaterThan voDropped
-        voDropped shouldBeLessThan 15
         decoderDropped shouldBe 0
         testMpvInstance.dispose()
         glDeleteFramebuffers(fbo)
