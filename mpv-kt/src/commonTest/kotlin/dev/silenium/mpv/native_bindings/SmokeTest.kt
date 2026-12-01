@@ -3,6 +3,7 @@ package dev.silenium.mpv.native_bindings
 import dev.silenium.mpv.Mpv
 import dev.silenium.mpv.native_bindings.event.Event.Id
 import dev.silenium.mpv.native_bindings.event.EventProperty
+import dev.silenium.mpv.native_bindings.event.StartFile
 import dev.silenium.mpv.native_bindings.node.Node
 import dev.silenium.mpv.native_bindings.render.RenderParam
 import dev.silenium.mpv.native_bindings.render.RenderParam.ApiType.Api
@@ -16,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNot
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
@@ -119,10 +121,11 @@ abstract class SmokeTest(videoFile: Path) : FunSpec({
             }
         }
         mpv.commandAsync("loadfile", videoFile.absolutePathString()).getOrThrow()
+        delay(2.seconds)
         val metadata = mpv.getPropertyAsync("metadata").getOrThrow()
         log.info("Metadata: {}", metadata)
         mpv.setPropertyAsync("vo", Node.String("null")).getOrThrow()
-        delay(5.seconds)
+        delay(2.seconds)
         val render = mpv.createRender(RenderParam.ApiType(Api.SW)).getOrThrow()
         mpv.createRender().shouldBeFailure<IllegalStateException> {
             it.message shouldBe "only one render context per mpv core permitted"
